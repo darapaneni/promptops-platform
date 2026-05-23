@@ -1,0 +1,110 @@
+name: PromptOps CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  # ── Lint & Format ──────────────────────────────────────────
+  lint:
+    name: Lint & Format Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install linters
+        run: pip install ruff black isort
+
+      - name: Ruff lint
+        run: ruff check . --config pyproject.toml
+
+      - name: Black format check
+        run: black --check .
+
+      - name: Import sort check
+        run: isort --check-only .
+
+  # ── Unit Tests ─────────────────────────────────────────────
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          pip install pytest pytest-cov
+
+      - name: Download NLTK data
+        run: python -c "import nltk; nltk.download('punkt', quiet=True); nltk.download('punkt_tab', quiet=True)"
+
+      - name: Run tests
+        env:
+          DATABASE_URL: "sqlite:///test_promptops.db"
+        run: pytest tests/ -v --tb=short --cov=backend --cov=db --cov-report=term-missing
+
+  # ── Prompt Validation ─────────────────────────────────────
+  prompt-validation:
+    name: Prompt Artifact Validation
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Validate prompt JSON schemas
+        run: |
+          python -c "
+          import json, glob, sys
+          errors = []
+          required = ['prompt_id', 'name', 'template']
+          for f in glob.glob('prompts/**/*.json', recursive=True):
+              with open(f) as fh:
+                  data = json.load(fh)
+                  for key in required:
+                      if key not in data:
+                          errors.append(f'{f}: missing required field \"{key}\"')
+          if errors:
+              print('Prompt validation failed:')
+              for e in errors:
+                  print(f'  ✗ {e}')
+              sys.exit(1)
+          print('✓ All prompt artifacts valid')
+          "
+
+  # ── Docker Build ───────────────────────────────────────────
+  docker:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t promptops-platform:${{ github.sha }} .
+
+      - name: Smoke test
+        run: |
+          docker run -d --name promptops-test \
+            -e DATABASE_URL=sqlite:///data/promptops.db \
+            -p 8501:8501 \
+            promptops-platform:${{ github.sha }}
+          sleep 10
+          curl --fail http://localhost:8501/_stcore/health || exit 1
+          docker stop promptops-test

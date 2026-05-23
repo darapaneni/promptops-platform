@@ -1,0 +1,20 @@
+{
+  "prompt_id": "article-summarizer-v1",
+  "name": "Article Summarizer",
+  "template": "Summarize the following article in 3 bullet points:\n\n{{article}}",
+  "category": "summarization",
+  "model": "gpt-4o-mini",
+  "description": "Produces concise 3-bullet summaries of long-form articles.",
+  "owner": "promptops-team",
+  "tags": ["summarization", "content", "productivity"],
+  "evaluation_criteria": {
+    "max_bullets": 3,
+    "max_words_per_bullet": 25,
+    "must_cover_main_idea": true
+  },
+  "expected_output_example": "• Main finding of the study...\n• Key implication...\n• Recommended next steps...",
+  "variables": ["article"],
+  "version": 1,
+  "status": "active",
+  "deployment_stage": "production"
+}

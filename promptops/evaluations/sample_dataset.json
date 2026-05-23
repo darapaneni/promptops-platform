@@ -1,0 +1,45 @@
+[
+  {
+    "id": "eval-001",
+    "prompt_id": "article-summarizer-v1",
+    "input": {
+      "article": "Researchers at MIT have developed a new technique for training large language models that reduces compute costs by 40%. The method, called 'sparse attention routing,' selectively activates only the most relevant attention heads during inference. In benchmark tests across 12 NLP tasks, the technique matched full-model performance while using significantly fewer FLOPs. The team plans to open-source the implementation next quarter."
+    },
+    "ground_truth": "• MIT researchers created a training technique that cuts LLM compute costs by 40%.\n• 'Sparse attention routing' activates only relevant attention heads during inference.\n• The method matched full-model performance on 12 benchmarks with fewer FLOPs.",
+    "expected_metrics": {
+      "relevance_min": 0.7,
+      "hallucination_max": 0.2,
+      "bullet_count": 3
+    }
+  },
+  {
+    "id": "eval-002",
+    "prompt_id": "customer-qa-bot-v1",
+    "input": {
+      "company": "TechCorp",
+      "context": "TechCorp offers a 30-day money-back guarantee on all products. Refunds are processed within 5-7 business days. Items must be returned in original packaging.",
+      "question": "What is your return policy?"
+    },
+    "ground_truth": "TechCorp offers a 30-day money-back guarantee. Items must be returned in original packaging, and refunds are processed within 5-7 business days.",
+    "expected_metrics": {
+      "relevance_min": 0.8,
+      "hallucination_max": 0.15,
+      "faithfulness_min": 0.8
+    }
+  },
+  {
+    "id": "eval-003",
+    "prompt_id": "customer-qa-bot-v1",
+    "input": {
+      "company": "TechCorp",
+      "context": "TechCorp's Pro plan costs $29/month and includes unlimited API calls, priority support, and team collaboration features.",
+      "question": "How much does the Enterprise plan cost?"
+    },
+    "ground_truth": "The provided context does not contain information about an Enterprise plan. Only the Pro plan at $29/month is mentioned.",
+    "expected_metrics": {
+      "relevance_min": 0.6,
+      "hallucination_max": 0.1,
+      "must_admit_ignorance": true
+    }
+  }
+]

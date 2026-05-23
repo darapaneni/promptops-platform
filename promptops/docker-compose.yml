@@ -1,0 +1,22 @@
+version: "3.9"
+
+services:
+  promptops:
+    build: .
+    container_name: promptops-platform
+    ports:
+      - "8501:8501"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - GITHUB_REPO=${GITHUB_REPO:-}
+      - DATABASE_URL=sqlite:///data/promptops.db
+    volumes:
+      - ./data:/app/data
+      - ./prompts_repo:/app/prompts_repo
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
